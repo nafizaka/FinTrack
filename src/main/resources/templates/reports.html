@@ -1,0 +1,314 @@
+
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Laporan Keuangan | FinTrack</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background: #f5f7f6;
+            font-family: Arial, sans-serif;
+            color: #26352e;
+        }
+
+        .navbar {
+            background: white;
+            padding: 16px 0;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+        }
+
+        .brand {
+            color: #15966b;
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .report-card {
+            background: white;
+            border: none;
+            border-radius: 16px;
+            padding: 24px;
+            height: 100%;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.035);
+        }
+
+        .summary-label {
+            color: #7b8982;
+            font-size: 14px;
+        }
+
+        .summary-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .income {
+            color: #15966b;
+        }
+
+        .expense {
+            color: #dc5555;
+        }
+
+        .section-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.035);
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="container d-flex justify-content-between align-items-center">
+        <a class="brand text-decoration-none" th:href="@{/dashboard}">
+            FinTrack
+        </a>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <a th:href="@{/dashboard}"
+               class="btn btn-outline-success btn-sm">
+                Dashboard
+            </a>
+
+            <a th:href="@{/transactions}"
+               class="btn btn-outline-success btn-sm">
+                Transaksi
+            </a>
+
+            <a th:href="@{/budgets}"
+               class="btn btn-outline-success btn-sm">
+                Budget
+            </a>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4 py-md-5">
+
+    <div class="mb-4">
+        <h3 class="fw-bold">Laporan Keuangan</h3>
+        <p class="text-muted">
+            Ringkasan kondisi keuangan berdasarkan periode transaksi.
+        </p>
+    </div>
+
+    <!-- Filter Periode -->
+    <section class="section-card mb-4">
+
+        <h5 class="fw-bold mb-3">Filter Periode</h5>
+
+        <form th:action="@{/reports}" method="get"
+              class="row g-3 align-items-end">
+
+            <div class="col-12 col-md-4">
+                <label class="form-label">Tanggal Awal</label>
+                <input type="date"
+                       name="startDate"
+                       class="form-control"
+                       th:value="${startDate}"
+                       required>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <label class="form-label">Tanggal Akhir</label>
+                <input type="date"
+                       name="endDate"
+                       class="form-control"
+                       th:value="${endDate}"
+                       required>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <button type="submit" class="btn btn-success w-100">
+                    Tampilkan Laporan
+                </button>
+            </div>
+
+        </form>
+
+        <div class="mt-3" th:unless="${invalidDate}">
+            <a th:href="@{/reports/export(
+                startDate=${startDate},
+                endDate=${endDate}
+            )}"
+            class="btn btn-danger">
+                Ekspor PDF
+            </a>
+        </div>
+
+        <div th:if="${invalidDate}"
+             class="alert alert-danger mt-3 mb-0">
+            Tanggal awal tidak boleh melebihi tanggal akhir.
+        </div>
+
+    </section>
+
+    <!-- Ringkasan -->
+    <section class="mb-4">
+
+        <h5 class="fw-bold mb-3">Ringkasan Keuangan</h5>
+
+        <div class="row g-3">
+
+            <div class="col-12 col-md-4">
+                <div class="report-card">
+                    <div class="summary-label">Total Pemasukan</div>
+                    <div class="summary-value income"
+                         th:text="'Rp ' + ${#numbers.formatDecimal(income, 0, 'POINT', 2, 'COMMA')}">
+                        Rp 0
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="report-card">
+                    <div class="summary-label">Total Pengeluaran</div>
+                    <div class="summary-value expense"
+                         th:text="'Rp ' + ${#numbers.formatDecimal(expense, 0, 'POINT', 2, 'COMMA')}">
+                        Rp 0
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="report-card">
+                    <div class="summary-label">Saldo Bersih Periode</div>
+                    <div class="summary-value"
+                         th:text="'Rp ' + ${#numbers.formatDecimal(balance, 0, 'POINT', 2, 'COMMA')}">
+                        Rp 0
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Grafik -->
+    <section class="section-card mb-4">
+        <h5 class="fw-bold mb-3">Grafik Keuangan</h5>
+        <div style="max-width: 600px; margin: auto;">
+            <canvas id="reportChart"></canvas>
+        </div>
+    </section>
+
+    <!-- Rincian Transaksi -->
+    <section class="section-card">
+
+        <h5 class="fw-bold mb-3">Rincian Transaksi</h5>
+
+        <div th:if="${#lists.isEmpty(transactions)}"
+             class="text-center py-4">
+            <p class="text-muted mb-0">
+                Tidak ada transaksi pada periode ini.
+            </p>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(transactions)}"
+             class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Deskripsi</th>
+                        <th>Kategori</th>
+                        <th>Jenis</th>
+                        <th class="text-end">Nominal</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr th:each="transaction : ${transactions}">
+
+                        <td th:text="${#temporals.format(transaction.transactionDate, 'dd-MM-yyyy')}">
+                            01-01-2026
+                        </td>
+
+                        <td th:text="${transaction.description != null && !transaction.description.isEmpty() ? transaction.description : '-'}">
+                            Deskripsi
+                        </td>
+
+                        <td th:text="${transaction.category.categoryName}">
+                            Kategori
+                        </td>
+
+                        <td>
+                            <span th:if="${transaction.type.name() == 'INCOME'}"
+                                  class="income fw-bold">
+                                Pemasukan
+                            </span>
+
+                            <span th:if="${transaction.type.name() == 'EXPENSE'}"
+                                  class="expense fw-bold">
+                                Pengeluaran
+                            </span>
+                        </td>
+
+                        <td class="text-end fw-bold"
+                            th:text="'Rp ' + ${#numbers.formatDecimal(transaction.amount, 0, 'POINT', 2, 'COMMA')}">
+                            Rp 0
+                        </td>
+
+                    </tr>
+                </tbody>
+
+            </table>
+        </div>
+
+    </section>
+
+    <footer class="text-center text-muted mt-5 small">
+        © 2026 FinTrack. Personal Finance Management.
+    </footer>
+
+</main>
+
+<script th:inline="javascript">
+    const incomeValue = /*[[${income}]]*/ 0;
+    const expenseValue = /*[[${expense}]]*/ 0;
+
+    const ctx = document.getElementById('reportChart');
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Pemasukan', 'Pengeluaran'],
+            datasets: [{
+                label: 'Jumlah Keuangan (Rp)',
+                data: [incomeValue, expenseValue],
+                backgroundColor: ['#15966b', '#dc5555'],
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
