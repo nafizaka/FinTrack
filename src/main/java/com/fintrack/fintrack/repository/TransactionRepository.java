@@ -1,15 +1,16 @@
 package com.fintrack.fintrack.repository;
 
-import com.fintrack.fintrack.model.Transaction;
-import com.fintrack.fintrack.model.TransactionType;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import java.time.LocalDate;
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
+
+import com.fintrack.fintrack.model.Transaction;
+import com.fintrack.fintrack.model.TransactionType;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
 
@@ -64,10 +65,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     AND MONTH(t.transactionDate) = :month
     AND YEAR(t.transactionDate) = :year
 """)
+
     BigDecimal calculateExpenseByCategoryAndPeriod(
             @Param("userId") Long userId,
             @Param("categoryId") Long categoryId,
             @Param("month") Integer month,
             @Param("year") Integer year
     );
+
+    boolean existsByCategory_CategoryId(Long categoryId);
 }

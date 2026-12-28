@@ -79,85 +79,97 @@ public class BudgetController {
 
     // Menampilkan daftar anggaran berdasarkan bulan dan tahun
     @GetMapping
-public String budgets(
-        @AuthenticationPrincipal UserDetails userDetails,
-        @RequestParam(required = false) Integer month,
-        @RequestParam(required = false) Integer year,
-        Model model) {
+    public String budgets(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Integer year,
+            Model model) {
 
-    User user = getLoggedInUser(userDetails);
-    LocalDate today = LocalDate.now();
+        User user = getLoggedInUser(userDetails);
+        LocalDate today = LocalDate.now();
 
-    if (month == null || month < 1 || month > 12) {
-        month = today.getMonthValue();
-    }
-
-    if (year == null || year < 2020 || year > 2100) {
-        year = today.getYear();
-    }
-
-    List<Budget> budgets = budgetService.getBudgets(
-            user.getUserId(), month, year);
-
-    Map<Long, BigDecimal> totalExpenses = new HashMap<>();
-    Map<Long, BigDecimal> remainingBudgets = new HashMap<>();
-    Map<Long, BigDecimal> percentages = new HashMap<>();
-    Map<Long, BigDecimal> progressPercentages = new HashMap<>();
-    Map<Long, String> progressColors = new HashMap<>();
-    Map<Long, Boolean> overBudget = new HashMap<>();
-    Map<Long, Boolean> warningBudget = new HashMap<>();
-
-    for (Budget budget : budgets) {
-        Long budgetId = budget.getBudgetId();
-
-        BigDecimal expense = budgetService.getTotalExpense(budget);
-        BigDecimal limit = budget.getAmountLimit();
-
-        BigDecimal remaining = limit.subtract(expense);
-
-        BigDecimal percentage = expense
-                .multiply(new BigDecimal("100"))
-                .divide(limit, 2, java.math.RoundingMode.HALF_UP);
-
-        BigDecimal progress = percentage.min(new BigDecimal("100"));
-
-        boolean reached = percentage.compareTo(new BigDecimal("100")) >= 0;
-        boolean warning = percentage.compareTo(new BigDecimal("80")) >= 0
-                && !reached;
-
-        String color;
-
-        if (reached) {
-            color = "bg-danger";
-        } else if (warning) {
-            color = "bg-warning";
-        } else {
-            color = "bg-success";
+        if (month == null || month < 1 || month > 12) {
+            month = today.getMonthValue();
         }
 
-        totalExpenses.put(budgetId, expense);
-        remainingBudgets.put(budgetId, remaining);
-        percentages.put(budgetId, percentage);
-        progressPercentages.put(budgetId, progress);
-        progressColors.put(budgetId, color);
-        overBudget.put(budgetId, reached);
-        warningBudget.put(budgetId, warning);
+        if (year == null || year < 2020 || year > 2100) {
+            year = today.getYear();
+        }
+
+        List<Budget> budgets = budgetService.getBudgets(
+                user.getUserId(), month, year);
+
+        Map<Long, BigDecimal> totalExpenses = new HashMap<>();
+        Map<Long, BigDecimal> remainingBudgets = new HashMap<>();
+        Map<Long, BigDecimal> percentages = new HashMap<>();
+        Map<Long, BigDecimal> progressPercentages = new HashMap<>();
+        Map<Long, String> progressColors = new HashMap<>();
+        Map<Long, Boolean> overBudget = new HashMap<>();
+        Map<Long, Boolean> warningBudget = new HashMap<>();
+        Map<Long, String> budgetStatuses = new HashMap<>();
+
+        for (Budget budget : budgets) {
+            Long budgetId = budget.getBudgetId();
+
+            BigDecimal expense = budgetService.getTotalExpense(budget);
+            BigDecimal limit = budget.getAmountLimit();
+
+            BigDecimal remaining = limit.subtract(expense);
+
+            BigDecimal percentage = expense
+                    .multiply(new BigDecimal("100"))
+                    .divide(limit, 2, java.math.RoundingMode.HALF_UP);
+
+            BigDecimal progress = percentage.min(new BigDecimal("100"));
+
+            int comparison = percentage.compareTo(new BigDecimal("100"));
+
+            boolean overLimit = comparison > 0;
+            boolean atLimit = comparison == 0;
+            boolean warning = percentage.compareTo(new BigDecimal("80")) >= 0
+                    && percentage.compareTo(new BigDecimal("100")) < 0;
+
+            String color;
+            String status;
+
+            if (overLimit) {
+                color = "bg-danger";
+                status = "Melebihi Anggaran";
+            } else if (atLimit) {
+                color = "bg-warning";
+                status = "Tepat pada Batas";
+            } else if (warning) {
+                color = "bg-warning";
+                status = "Mendekati Batas";
+            } else {
+                color = "bg-success";
+                status = "Aman";
+            }
+
+            totalExpenses.put(budgetId, expense);
+            remainingBudgets.put(budgetId, remaining);
+            percentages.put(budgetId, percentage);
+            progressPercentages.put(budgetId, progress);
+            progressColors.put(budgetId, color);
+            overBudget.put(budgetId, overLimit);
+            warningBudget.put(budgetId, warning);
+            budgetStatuses.put(budgetId, status);
+        }
+
+        model.addAttribute("user", user);
+        model.addAttribute("budgets", budgets);
+        model.addAttribute("totalExpenses", totalExpenses);
+        model.addAttribute("remainingBudgets", remainingBudgets);
+        model.addAttribute("percentages", percentages);
+        model.addAttribute("progressPercentages", progressPercentages);
+        model.addAttribute("progressColors", progressColors);
+        model.addAttribute("overBudget", overBudget);
+        model.addAttribute("warningBudget", warningBudget);
+        model.addAttribute("selectedMonth", month);
+        model.addAttribute("selectedYear", year);
+        model.addAttribute("budgetStatuses", budgetStatuses);
+        return "budgets";
     }
-
-    model.addAttribute("user", user);
-    model.addAttribute("budgets", budgets);
-    model.addAttribute("totalExpenses", totalExpenses);
-    model.addAttribute("remainingBudgets", remainingBudgets);
-    model.addAttribute("percentages", percentages);
-    model.addAttribute("progressPercentages", progressPercentages);
-    model.addAttribute("progressColors", progressColors);
-    model.addAttribute("overBudget", overBudget);
-    model.addAttribute("warningBudget", warningBudget);
-    model.addAttribute("selectedMonth", month);
-    model.addAttribute("selectedYear", year);
-
-    return "budgets";
-}
 
     // Menampilkan form tambah anggaran
     @GetMapping("/new")
@@ -216,10 +228,16 @@ public String budgets(
             );
 
         } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    e.getMessage()
+            result.reject("budgetError", e.getMessage());
+
+            prepareFormModel(
+                    model,
+                    user.getUserId(),
+                    "Tambah Anggaran",
+                    "/budgets/save"
             );
+
+            return "budget-form";
         }
 
         return "redirect:/budgets?month=" + form.getMonth()
@@ -292,10 +310,18 @@ public String budgets(
             );
 
         } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    e.getMessage()
+            result.reject("budgetError", e.getMessage());
+
+            model.addAttribute("budgetId", id);
+
+            prepareFormModel(
+                    model,
+                    user.getUserId(),
+                    "Edit Anggaran",
+                    "/budgets/update/" + id
             );
+
+            return "budget-form";
         }
 
         return "redirect:/budgets?month=" + form.getMonth()

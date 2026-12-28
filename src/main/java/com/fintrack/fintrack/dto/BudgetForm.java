@@ -1,11 +1,12 @@
 package com.fintrack.fintrack.dto;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-
-import java.math.BigDecimal;
 
 public class BudgetForm {
 
@@ -13,6 +14,11 @@ public class BudgetForm {
     @DecimalMin(
             value = "0.01",
             message = "Anggaran harus lebih dari 0."
+    )
+    @Digits(
+            integer = 15,
+            fraction = 2,
+            message = "Anggaran maksimal 15 digit dan 2 angka desimal."
     )
     private BigDecimal amountLimit;
 

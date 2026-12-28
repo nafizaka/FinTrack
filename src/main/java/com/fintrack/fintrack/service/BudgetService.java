@@ -1,5 +1,11 @@
 package com.fintrack.fintrack.service;
 
+import java.math.BigDecimal;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fintrack.fintrack.dto.BudgetForm;
 import com.fintrack.fintrack.model.Budget;
 import com.fintrack.fintrack.model.Category;
@@ -9,12 +15,6 @@ import com.fintrack.fintrack.repository.BudgetRepository;
 import com.fintrack.fintrack.repository.CategoryRepository;
 import com.fintrack.fintrack.repository.TransactionRepository;
 import com.fintrack.fintrack.repository.UserRepository;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.util.List;
 
 @Service
 public class BudgetService {
@@ -133,13 +133,16 @@ public class BudgetService {
     }
 
     public BigDecimal getTotalExpense(Budget budget) {
-        return transactionRepository.calculateExpenseByCategoryAndPeriod(
-                budget.getUser().getUserId(),
-                budget.getCategory().getCategoryId(),
-                budget.getMonth(),
-                budget.getYear()
-        );
-    }
+    BigDecimal total = transactionRepository
+            .calculateExpenseByCategoryAndPeriod(
+                    budget.getUser().getUserId(),
+                    budget.getCategory().getCategoryId(),
+                    budget.getMonth(),
+                    budget.getYear()
+            );
+
+    return total != null ? total : BigDecimal.ZERO;
+}
 
     public BigDecimal getRemainingBudget(Budget budget) {
         return budget.getAmountLimit().subtract(

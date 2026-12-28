@@ -1,5 +1,18 @@
 package com.fintrack.fintrack.controller;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
 import com.fintrack.fintrack.dto.CategoryForm;
 import com.fintrack.fintrack.model.Category;
 import com.fintrack.fintrack.model.User;
@@ -7,15 +20,6 @@ import com.fintrack.fintrack.repository.UserRepository;
 import com.fintrack.fintrack.service.CategoryService;
 
 import jakarta.validation.Valid;
-
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/categories")
@@ -184,7 +188,7 @@ public class CategoryController {
         } catch (DataIntegrityViolationException e) {
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
-                    "Kategori tidak dapat dihapus karena masih digunakan oleh transaksi."
+                    "Kategori tidak dapat dihapus karena masih digunakan oleh transaksi atau anggaran."
             );
         }
 

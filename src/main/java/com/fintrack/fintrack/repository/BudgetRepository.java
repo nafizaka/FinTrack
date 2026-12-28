@@ -1,10 +1,11 @@
 package com.fintrack.fintrack.repository;
 
-import com.fintrack.fintrack.model.Budget;
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.fintrack.fintrack.model.Budget;
 
 public interface BudgetRepository extends JpaRepository<Budget, Long> {
 
@@ -33,4 +34,6 @@ public interface BudgetRepository extends JpaRepository<Budget, Long> {
             Integer year,
             Long budgetId
     );
+
+    boolean existsByCategory_CategoryId(Long categoryId);
 }

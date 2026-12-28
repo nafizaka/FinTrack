@@ -1,27 +1,36 @@
 package com.fintrack.fintrack.service;
 
-import com.fintrack.fintrack.dto.CategoryForm;
-import com.fintrack.fintrack.model.Category;
-import com.fintrack.fintrack.model.User;
-import com.fintrack.fintrack.repository.CategoryRepository;
-import com.fintrack.fintrack.repository.UserRepository;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import com.fintrack.fintrack.dto.CategoryForm;
+import com.fintrack.fintrack.model.Category;
+import com.fintrack.fintrack.model.User;
+import com.fintrack.fintrack.repository.BudgetRepository;
+import com.fintrack.fintrack.repository.CategoryRepository;
+import com.fintrack.fintrack.repository.TransactionRepository;
+import com.fintrack.fintrack.repository.UserRepository;
 
 @Service
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
+    private final TransactionRepository transactionRepository;
+    private final BudgetRepository budgetRepository;
 
     public CategoryService(
             CategoryRepository categoryRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            TransactionRepository transactionRepository,
+            BudgetRepository budgetRepository) {
+
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
+        this.transactionRepository = transactionRepository;
+        this.budgetRepository = budgetRepository;
     }
 
     public List<Category> getAllCategories(Long userId) {
@@ -33,7 +42,7 @@ public class CategoryService {
         return categoryRepository
                 .findByCategoryIdAndUser_UserId(categoryId, userId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Kategori tidak ditemukan"
+                        "Kategori tidak ditemukan."
                 ));
     }
 
@@ -44,7 +53,9 @@ public class CategoryService {
 
         boolean exists = categoryRepository
                 .existsByUser_UserIdAndCategoryNameIgnoreCaseAndType(
-                        userId, name, form.getType()
+                        userId,
+                        name,
+                        form.getType()
                 );
 
         if (exists) {
@@ -55,7 +66,7 @@ public class CategoryService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Pengguna tidak ditemukan"
+                        "Pengguna tidak ditemukan."
                 ));
 
         Category category = new Category();
@@ -90,6 +101,30 @@ public class CategoryService {
             );
         }
 
+        // Periksa apakah jenis kategori akan diubah
+        boolean typeChanged = category.getType() != form.getType();
+
+        if (typeChanged) {
+
+            boolean hasTransactions
+                    = transactionRepository.existsByCategory_CategoryId(
+                            categoryId
+                    );
+
+            boolean hasBudgets
+                    = budgetRepository.existsByCategory_CategoryId(
+                            categoryId
+                    );
+
+            if (hasTransactions || hasBudgets) {
+                throw new IllegalArgumentException(
+                        "Jenis kategori tidak dapat diubah karena kategori "
+                        + "sudah digunakan oleh transaksi atau anggaran. "
+                        + "Silakan buat kategori baru."
+                );
+            }
+        }
+
         category.setCategoryName(name);
         category.setType(form.getType());
 
@@ -101,8 +136,23 @@ public class CategoryService {
 
         Category category = getCategory(categoryId, userId);
 
-        if (categoryRepository.existsById(categoryId)) {
-            categoryRepository.delete(category);
+        boolean hasTransactions
+                = transactionRepository.existsByCategory_CategoryId(
+                        categoryId
+                );
+
+        boolean hasBudgets
+                = budgetRepository.existsByCategory_CategoryId(
+                        categoryId
+                );
+
+        if (hasTransactions || hasBudgets) {
+            throw new IllegalArgumentException(
+                    "Kategori tidak dapat dihapus karena masih digunakan "
+                    + "oleh transaksi atau anggaran."
+            );
         }
+
+        categoryRepository.delete(category);
     }
 }

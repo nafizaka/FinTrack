@@ -19,6 +19,9 @@ public class RegistrationForm {
     @Size(min = 8, message = "Password minimal 8 karakter")
     private String password;
 
+    @NotBlank(message = "Konfirmasi password wajib diisi")
+    private String confirmPassword;
+
     public String getName() {
         return name;
     }
@@ -41,5 +44,13 @@ public class RegistrationForm {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getConfirmPassword() {
+        return confirmPassword;
+    }
+
+    public void setConfirmPassword(String confirmPassword) {
+        this.confirmPassword = confirmPassword;
     }
 }

@@ -1,12 +1,12 @@
 package com.fintrack.fintrack.repository;
 
-import com.fintrack.fintrack.model.Category;
-import com.fintrack.fintrack.model.TransactionType;
+import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
-import java.util.Optional;
+import com.fintrack.fintrack.model.Category;
+import com.fintrack.fintrack.model.TransactionType;
 
 public interface CategoryRepository extends JpaRepository<Category, Long> {
 
@@ -28,5 +28,10 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
             String categoryName,
             TransactionType type,
             Long categoryId
+    );
+
+    boolean existsByCategoryIdAndUser_UserId(
+            Long categoryId,
+            Long userId
     );
 }

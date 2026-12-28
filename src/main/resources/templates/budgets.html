@@ -239,17 +239,40 @@
                 </div>
 
                 <!-- Peringatan Anggaran -->
-            <div th:if="${overBudget[budget.budgetId]}"
-                class="alert alert-danger py-2 small">
-                <strong>Perhatian!</strong>
-                Anggaran telah tercapai atau terlampaui.
-            </div>
+            <!-- Status Anggaran -->
+<div class="mb-3">
 
-            <div th:if="${warningBudget[budget.budgetId]}"
-                class="alert alert-warning py-2 small">
-                <strong>Perhatian!</strong>
-                Penggunaan anggaran sudah mencapai 80%.
-            </div>
+    <span th:if="${budgetStatuses[budget.budgetId] == 'Aman'}"
+          class="badge bg-success"
+          th:text="${budgetStatuses[budget.budgetId]}">
+    </span>
+
+    <span th:if="${budgetStatuses[budget.budgetId] == 'Mendekati Batas'}"
+          class="badge bg-warning text-dark"
+          th:text="${budgetStatuses[budget.budgetId]}">
+    </span>
+
+    <span th:if="${budgetStatuses[budget.budgetId] == 'Tepat pada Batas'}"
+          class="badge bg-warning text-dark"
+          th:text="${budgetStatuses[budget.budgetId]}">
+    </span>
+
+    <span th:if="${budgetStatuses[budget.budgetId] == 'Melebihi Anggaran'}"
+          class="badge bg-danger"
+          th:text="${budgetStatuses[budget.budgetId]}">
+    </span>
+
+</div>
+
+<div th:if="${overBudget[budget.budgetId]}"
+     class="alert alert-danger py-2 small">
+    Pengeluaran telah melebihi batas anggaran.
+</div>
+
+<div th:if="${warningBudget[budget.budgetId]}"
+     class="alert alert-warning py-2 small">
+    Penggunaan anggaran telah mencapai minimal 80%.
+</div>
                 <div class="d-flex justify-content-between mb-3">
 
                     <small class="text-muted">Sisa Anggaran</small>

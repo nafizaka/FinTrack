@@ -1,15 +1,17 @@
 package com.fintrack.fintrack.controller;
 
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+
 import com.fintrack.fintrack.dto.RegistrationForm;
 import com.fintrack.fintrack.repository.UserRepository;
 import com.fintrack.fintrack.service.UserService;
 
 import jakarta.validation.Valid;
-
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
 
 @Controller
 public class AuthController {
@@ -38,8 +40,19 @@ public class AuthController {
     @PostMapping("/register")
     public String register(
             @Valid @ModelAttribute("form") RegistrationForm form,
-            BindingResult result,
-            Model model) {
+            BindingResult result) {
+
+        // Validasi kesamaan password
+        if (form.getPassword() != null
+                && form.getConfirmPassword() != null
+                && !form.getPassword().equals(form.getConfirmPassword())) {
+
+            result.rejectValue(
+                    "confirmPassword",
+                    "password.mismatch",
+                    "Konfirmasi password tidak sama."
+            );
+        }
 
         if (result.hasErrors()) {
             return "register";
@@ -65,5 +78,4 @@ public class AuthController {
     public String loginPage() {
         return "login";
     }
-
 }

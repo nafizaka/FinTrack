@@ -75,7 +75,6 @@
 <div class="container main-content">
 
     <div class="form-card">
-
         <h3 class="fw-bold mb-2" th:text="${pageTitle}">
         </h3>
 
@@ -84,8 +83,17 @@
         </p>
 
         <form th:action="${formAction}"
-              th:object="${form}"
-              method="post">
+                th:object="${form}"
+                method="post">
+
+                <!-- Global Error -->
+                <div th:if="${#fields.hasGlobalErrors()}"
+                    class="alert alert-danger">
+                    <p th:each="error : ${#fields.globalErrors()}"
+                    th:text="${error}">
+                    </p>
+                </div>
+
 
             <!-- Kategori -->
             <div class="mb-3">

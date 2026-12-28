@@ -1,15 +1,16 @@
 package com.fintrack.fintrack.dto;
 
-import com.fintrack.fintrack.model.TransactionType;
-
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
+
+import com.fintrack.fintrack.model.TransactionType;
+
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 public class TransactionForm {
 
@@ -18,6 +19,8 @@ public class TransactionForm {
 
     @NotNull(message = "Jumlah transaksi wajib diisi")
     @DecimalMin(value = "0.01", message = "Jumlah harus lebih dari 0")
+    @Digits(integer = 15, fraction = 2,
+            message = "Jumlah maksimal 15 digit dan 2 angka desimal")
     private BigDecimal amount;
 
     @Size(max = 255, message = "Deskripsi maksimal 255 karakter")

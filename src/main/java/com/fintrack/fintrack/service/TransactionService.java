@@ -1,18 +1,19 @@
 package com.fintrack.fintrack.service;
 
+import java.time.LocalDate;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fintrack.fintrack.dto.TransactionForm;
 import com.fintrack.fintrack.model.Category;
 import com.fintrack.fintrack.model.Transaction;
+import com.fintrack.fintrack.model.TransactionType;
 import com.fintrack.fintrack.model.User;
 import com.fintrack.fintrack.repository.CategoryRepository;
 import com.fintrack.fintrack.repository.TransactionRepository;
 import com.fintrack.fintrack.repository.UserRepository;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import com.fintrack.fintrack.model.TransactionType;
-import java.time.LocalDate;
-import java.util.List;
 
 @Service
 public class TransactionService {
@@ -40,7 +41,7 @@ public class TransactionService {
         return transactionRepository
                 .findByTransactionIdAndUser_UserId(transactionId, userId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Transaksi tidak ditemukan"
+                        "Transaksi tidak ditemukan."
                 ));
     }
 
@@ -49,10 +50,14 @@ public class TransactionService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Pengguna tidak ditemukan"
+                        "Pengguna tidak ditemukan."
                 ));
 
-        Category category = getOwnedCategory(form.getCategoryId(), userId);
+        Category category = getValidCategory(
+                form.getCategoryId(),
+                form.getType(),
+                userId
+        );
 
         Transaction transaction = new Transaction();
 
@@ -74,7 +79,11 @@ public class TransactionService {
 
         Transaction transaction = getTransaction(transactionId, userId);
 
-        Category category = getOwnedCategory(form.getCategoryId(), userId);
+        Category category = getValidCategory(
+                form.getCategoryId(),
+                form.getType(),
+                userId
+        );
 
         transaction.setCategory(category);
         transaction.setType(form.getType());
@@ -87,18 +96,28 @@ public class TransactionService {
 
     @Transactional
     public void deleteTransaction(Long transactionId, Long userId) {
-
         Transaction transaction = getTransaction(transactionId, userId);
-
         transactionRepository.delete(transaction);
     }
 
-    private Category getOwnedCategory(Long categoryId, Long userId) {
-        return categoryRepository
+    private Category getValidCategory(
+            Long categoryId,
+            TransactionType transactionType,
+            Long userId) {
+
+        Category category = categoryRepository
                 .findByCategoryIdAndUser_UserId(categoryId, userId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Kategori tidak ditemukan atau bukan milik pengguna"
+                        "Kategori tidak ditemukan atau bukan milik pengguna."
                 ));
+
+        if (category.getType() != transactionType) {
+            throw new IllegalArgumentException(
+                    "Jenis kategori harus sama dengan jenis transaksi."
+            );
+        }
+
+        return category;
     }
 
     public List<Transaction> getFilteredTransactions(

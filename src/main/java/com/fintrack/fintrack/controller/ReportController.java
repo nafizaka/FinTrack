@@ -1,25 +1,14 @@
 package com.fintrack.fintrack.controller;
 
-import com.fintrack.fintrack.model.Transaction;
-import com.fintrack.fintrack.model.TransactionType;
-import com.fintrack.fintrack.model.User;
-import com.fintrack.fintrack.repository.UserRepository;
-import com.fintrack.fintrack.service.TransactionService;
-
+import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
+import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.util.List;
-
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-
-import java.io.ByteArrayOutputStream;
-import java.text.NumberFormat;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;
@@ -30,11 +19,21 @@ import org.openpdf.text.Phrase;
 import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPTable;
 import org.openpdf.text.pdf.PdfWriter;
-
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import com.fintrack.fintrack.model.Transaction;
+import com.fintrack.fintrack.model.TransactionType;
+import com.fintrack.fintrack.model.User;
+import com.fintrack.fintrack.repository.UserRepository;
+import com.fintrack.fintrack.service.TransactionService;
 
 @Controller
 public class ReportController {
@@ -101,6 +100,32 @@ public class ReportController {
             balance = income.subtract(expense);
         }
 
+        // Rekap pemasukan berdasarkan kategori
+        Map<String, BigDecimal> incomeByCategory = transactions.stream()
+                .filter(t -> t.getType() == TransactionType.INCOME)
+                .collect(Collectors.groupingBy(
+                        t -> t.getCategory().getCategoryName(),
+                        TreeMap::new,
+                        Collectors.reducing(
+                                BigDecimal.ZERO,
+                                Transaction::getAmount,
+                                BigDecimal::add
+                        )
+                ));
+
+// Rekap pengeluaran berdasarkan kategori
+        Map<String, BigDecimal> expenseByCategory = transactions.stream()
+                .filter(t -> t.getType() == TransactionType.EXPENSE)
+                .collect(Collectors.groupingBy(
+                        t -> t.getCategory().getCategoryName(),
+                        TreeMap::new,
+                        Collectors.reducing(
+                                BigDecimal.ZERO,
+                                Transaction::getAmount,
+                                BigDecimal::add
+                        )
+                ));
+
         model.addAttribute("user", user);
         model.addAttribute("transactions", transactions);
         model.addAttribute("income", income);
@@ -109,7 +134,8 @@ public class ReportController {
         model.addAttribute("startDate", startDate);
         model.addAttribute("endDate", endDate);
         model.addAttribute("invalidDate", invalidDate);
-
+        model.addAttribute("incomeByCategory", incomeByCategory);
+        model.addAttribute("expenseByCategory", expenseByCategory);
         return "reports";
     }
 

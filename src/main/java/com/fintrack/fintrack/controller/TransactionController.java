@@ -1,24 +1,30 @@
 package com.fintrack.fintrack.controller;
 
-import com.fintrack.fintrack.dto.TransactionForm;
-import com.fintrack.fintrack.model.Transaction;
-import com.fintrack.fintrack.model.User;
-import com.fintrack.fintrack.repository.UserRepository;
-import com.fintrack.fintrack.service.TransactionService;
-import com.fintrack.fintrack.repository.CategoryRepository;
-
-import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.fintrack.fintrack.dto.TransactionForm;
+import com.fintrack.fintrack.model.Transaction;
 import com.fintrack.fintrack.model.TransactionType;
-import java.util.List;
-import java.time.LocalDate;
+import com.fintrack.fintrack.model.User;
+import com.fintrack.fintrack.repository.CategoryRepository;
+import com.fintrack.fintrack.repository.UserRepository;
+import com.fintrack.fintrack.service.TransactionService;
+
+import jakarta.validation.Valid;
 
 @Controller
 @RequestMapping("/transactions")
@@ -69,7 +75,18 @@ public class TransactionController {
             Model model) {
 
         User user = getLoggedInUser(userDetails);
+        if (categoryId != null
+                && !categoryRepository.existsByCategoryIdAndUser_UserId(
+                        categoryId,
+                        user.getUserId())) {
 
+            model.addAttribute(
+                    "errorMessage",
+                    "Kategori tidak ditemukan atau bukan milik pengguna."
+            );
+
+            categoryId = null;
+        }
         model.addAttribute("user", user);
 
         // Menampilkan kategori milik pengguna
@@ -144,18 +161,71 @@ public class TransactionController {
             addCategoriesToModel(model, user.getUserId());
             model.addAttribute("pageTitle", "Tambah Transaksi");
             model.addAttribute("formAction", "/transactions/save");
-
             return "transaction-form";
         }
 
-        transactionService.createTransaction(form, user.getUserId());
+        try {
+            transactionService.createTransaction(form, user.getUserId());
 
-        redirectAttributes.addFlashAttribute(
-                "successMessage",
-                "Transaksi berhasil ditambahkan."
-        );
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "Transaksi berhasil ditambahkan."
+            );
 
-        return "redirect:/transactions";
+            return "redirect:/transactions";
+
+        } catch (IllegalArgumentException e) {
+            addCategoriesToModel(model, user.getUserId());
+            model.addAttribute("pageTitle", "Tambah Transaksi");
+            model.addAttribute("formAction", "/transactions/save");
+            model.addAttribute("errorMessage", e.getMessage());
+
+            return "transaction-form";
+        }
+    }
+
+    @PostMapping("/update/{id}")
+    public String updateTransaction(
+            @PathVariable Long id,
+            @Valid @ModelAttribute("form") TransactionForm form,
+            BindingResult result,
+            @AuthenticationPrincipal UserDetails userDetails,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
+        User user = getLoggedInUser(userDetails);
+
+        if (result.hasErrors()) {
+            model.addAttribute("transactionId", id);
+            addCategoriesToModel(model, user.getUserId());
+            model.addAttribute("pageTitle", "Edit Transaksi");
+            model.addAttribute("formAction", "/transactions/update/" + id);
+            return "transaction-form";
+        }
+
+        try {
+            transactionService.updateTransaction(
+                    id,
+                    form,
+                    user.getUserId()
+            );
+
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "Transaksi berhasil diperbarui."
+            );
+
+            return "redirect:/transactions";
+
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("transactionId", id);
+            addCategoriesToModel(model, user.getUserId());
+            model.addAttribute("pageTitle", "Edit Transaksi");
+            model.addAttribute("formAction", "/transactions/update/" + id);
+            model.addAttribute("errorMessage", e.getMessage());
+
+            return "transaction-form";
+        }
     }
 
     // Menampilkan form edit transaksi
@@ -188,41 +258,6 @@ public class TransactionController {
         model.addAttribute("formAction", "/transactions/update/" + id);
 
         return "transaction-form";
-    }
-
-    // Memperbarui transaksi
-    @PostMapping("/update/{id}")
-    public String updateTransaction(
-            @PathVariable Long id,
-            @Valid @ModelAttribute("form") TransactionForm form,
-            BindingResult result,
-            @AuthenticationPrincipal UserDetails userDetails,
-            Model model,
-            RedirectAttributes redirectAttributes) {
-
-        User user = getLoggedInUser(userDetails);
-
-        if (result.hasErrors()) {
-            model.addAttribute("transactionId", id);
-            addCategoriesToModel(model, user.getUserId());
-            model.addAttribute("pageTitle", "Edit Transaksi");
-            model.addAttribute("formAction", "/transactions/update/" + id);
-
-            return "transaction-form";
-        }
-
-        transactionService.updateTransaction(
-                id,
-                form,
-                user.getUserId()
-        );
-
-        redirectAttributes.addFlashAttribute(
-                "successMessage",
-                "Transaksi berhasil diperbarui."
-        );
-
-        return "redirect:/transactions";
     }
 
     // Menghapus transaksi

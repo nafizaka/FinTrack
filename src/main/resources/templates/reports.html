@@ -196,6 +196,94 @@
         </div>
     </section>
 
+    <!-- Rekapitulasi Berdasarkan Kategori -->
+<section class="section-card mb-4">
+
+    <h5 class="fw-bold mb-3">
+        Rekapitulasi Berdasarkan Kategori
+    </h5>
+
+    <div class="row g-4">
+
+        <!-- Rekap Pemasukan -->
+        <div class="col-12 col-md-6">
+
+            <h6 class="fw-bold income mb-3">
+                Pemasukan per Kategori
+            </h6>
+
+            <div th:if="${#maps.isEmpty(incomeByCategory)}"
+                 class="text-muted small">
+                Belum ada data pemasukan.
+            </div>
+
+            <div class="table-responsive"
+                 th:unless="${#maps.isEmpty(incomeByCategory)}">
+
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Kategori</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr th:each="item : ${incomeByCategory}">
+                            <td th:text="${item.key}">Kategori</td>
+
+                            <td class="text-end fw-bold income"
+                                th:text="'Rp ' + ${#numbers.formatDecimal(
+                                    item.value, 0, 'POINT', 2, 'COMMA')}">
+                                Rp 0
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Rekap Pengeluaran -->
+        <div class="col-12 col-md-6">
+
+            <h6 class="fw-bold expense mb-3">
+                Pengeluaran per Kategori
+            </h6>
+
+            <div th:if="${#maps.isEmpty(expenseByCategory)}"
+                 class="text-muted small">
+                Belum ada data pengeluaran.
+            </div>
+
+            <div class="table-responsive"
+                 th:unless="${#maps.isEmpty(expenseByCategory)}">
+
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Kategori</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr th:each="item : ${expenseByCategory}">
+                            <td th:text="${item.key}">Kategori</td>
+
+                            <td class="text-end fw-bold expense"
+                                th:text="'Rp ' + ${#numbers.formatDecimal(
+                                    item.value, 0, 'POINT', 2, 'COMMA')}">
+                                Rp 0
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</section>
+
     <!-- Grafik -->
     <section class="section-card mb-4">
         <h5 class="fw-bold mb-3">Grafik Keuangan</h5>
