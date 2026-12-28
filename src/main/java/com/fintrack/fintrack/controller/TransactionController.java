@@ -47,7 +47,7 @@ public class TransactionController {
     private User getLoggedInUser(UserDetails userDetails) {
         return userRepository.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException(
-                        "Pengguna tidak ditemukan"
+                        "Pengguna tidak ditemukan."
                 ));
     }
 
@@ -75,28 +75,36 @@ public class TransactionController {
             Model model) {
 
         User user = getLoggedInUser(userDetails);
-        if (categoryId != null
-                && !categoryRepository.existsByCategoryIdAndUser_UserId(
-                        categoryId,
-                        user.getUserId())) {
+        Long userId = user.getUserId();
 
-            model.addAttribute(
-                    "errorMessage",
-                    "Kategori tidak ditemukan atau bukan milik pengguna."
-            );
-
-            categoryId = null;
-        }
         model.addAttribute("user", user);
 
         // Menampilkan kategori milik pengguna
-        addCategoriesToModel(model, user.getUserId());
+        addCategoriesToModel(model, userId);
 
         // Menyimpan nilai filter agar tetap tampil setelah pencarian
         model.addAttribute("filterType", type);
         model.addAttribute("filterCategoryId", categoryId);
         model.addAttribute("filterStartDate", startDate);
         model.addAttribute("filterEndDate", endDate);
+
+        // Memeriksa apakah kategori benar-benar dimiliki pengguna
+        if (categoryId != null
+                && !categoryRepository.existsByCategoryIdAndUser_UserId(
+                        categoryId,
+                        userId)) {
+
+            model.addAttribute(
+                    "errorMessage",
+                    "Kategori tidak ditemukan atau bukan milik pengguna."
+            );
+
+            // Jangan menjalankan pencarian tanpa filter kategori.
+            // Hasil harus kosong agar semua transaksi tidak ditampilkan.
+            model.addAttribute("transactions", List.of());
+
+            return "transactions";
+        }
 
         // Memeriksa rentang tanggal
         if (startDate != null && endDate != null
@@ -112,10 +120,11 @@ public class TransactionController {
             return "transactions";
         }
 
+        // Menampilkan hasil filter yang valid
         model.addAttribute(
                 "transactions",
                 transactionService.getFilteredTransactions(
-                        user.getUserId(),
+                        userId,
                         type,
                         categoryId,
                         startDate,
@@ -161,6 +170,7 @@ public class TransactionController {
             addCategoriesToModel(model, user.getUserId());
             model.addAttribute("pageTitle", "Tambah Transaksi");
             model.addAttribute("formAction", "/transactions/save");
+
             return "transaction-form";
         }
 
@@ -184,6 +194,7 @@ public class TransactionController {
         }
     }
 
+    // Memperbarui transaksi
     @PostMapping("/update/{id}")
     public String updateTransaction(
             @PathVariable Long id,
@@ -200,6 +211,7 @@ public class TransactionController {
             addCategoriesToModel(model, user.getUserId());
             model.addAttribute("pageTitle", "Edit Transaksi");
             model.addAttribute("formAction", "/transactions/update/" + id);
+
             return "transaction-form";
         }
 
