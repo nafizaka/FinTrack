@@ -31,6 +31,7 @@ public class CategoryController {
     public CategoryController(
             CategoryService categoryService,
             UserRepository userRepository) {
+
         this.categoryService = categoryService;
         this.userRepository = userRepository;
     }
@@ -38,7 +39,7 @@ public class CategoryController {
     private User getLoggedInUser(UserDetails userDetails) {
         return userRepository.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException(
-                        "Pengguna tidak ditemukan"
+                        "Pengguna tidak ditemukan."
                 ));
     }
 
@@ -83,25 +84,31 @@ public class CategoryController {
         if (result.hasErrors()) {
             model.addAttribute("pageTitle", "Tambah Kategori");
             model.addAttribute("formAction", "/categories/save");
+
             return "category-form";
         }
 
         try {
-            categoryService.createCategory(form, user.getUserId());
+            categoryService.createCategory(
+                    form,
+                    user.getUserId()
+            );
 
             redirectAttributes.addFlashAttribute(
                     "successMessage",
                     "Kategori berhasil ditambahkan."
             );
 
+            return "redirect:/categories";
+
         } catch (IllegalArgumentException e) {
+
             model.addAttribute("pageTitle", "Tambah Kategori");
             model.addAttribute("formAction", "/categories/save");
             model.addAttribute("errorMessage", e.getMessage());
+
             return "category-form";
         }
-
-        return "redirect:/categories";
     }
 
     // Menampilkan form edit kategori
@@ -125,7 +132,10 @@ public class CategoryController {
         model.addAttribute("form", form);
         model.addAttribute("categoryId", id);
         model.addAttribute("pageTitle", "Edit Kategori");
-        model.addAttribute("formAction", "/categories/update/" + id);
+        model.addAttribute(
+                "formAction",
+                "/categories/update/" + id
+        );
 
         return "category-form";
     }
@@ -145,27 +155,40 @@ public class CategoryController {
         if (result.hasErrors()) {
             model.addAttribute("categoryId", id);
             model.addAttribute("pageTitle", "Edit Kategori");
-            model.addAttribute("formAction", "/categories/update/" + id);
+            model.addAttribute(
+                    "formAction",
+                    "/categories/update/" + id
+            );
+
             return "category-form";
         }
 
         try {
-            categoryService.updateCategory(id, form, user.getUserId());
+            categoryService.updateCategory(
+                    id,
+                    form,
+                    user.getUserId()
+            );
 
             redirectAttributes.addFlashAttribute(
                     "successMessage",
                     "Kategori berhasil diperbarui."
             );
 
+            return "redirect:/categories";
+
         } catch (IllegalArgumentException e) {
+
             model.addAttribute("categoryId", id);
             model.addAttribute("pageTitle", "Edit Kategori");
-            model.addAttribute("formAction", "/categories/update/" + id);
+            model.addAttribute(
+                    "formAction",
+                    "/categories/update/" + id
+            );
             model.addAttribute("errorMessage", e.getMessage());
+
             return "category-form";
         }
-
-        return "redirect:/categories";
     }
 
     // Menghapus kategori
@@ -178,17 +201,31 @@ public class CategoryController {
         User user = getLoggedInUser(userDetails);
 
         try {
-            categoryService.deleteCategory(id, user.getUserId());
+            categoryService.deleteCategory(
+                    id,
+                    user.getUserId()
+            );
 
             redirectAttributes.addFlashAttribute(
                     "successMessage",
                     "Kategori berhasil dihapus."
             );
 
-        } catch (DataIntegrityViolationException e) {
+        } catch (IllegalArgumentException e) {
+
+            // Kategori masih digunakan oleh transaksi atau anggaran.
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
-                    "Kategori tidak dapat dihapus karena masih digunakan oleh transaksi atau anggaran."
+                    e.getMessage()
+            );
+
+        } catch (DataIntegrityViolationException e) {
+
+            // Perlindungan tambahan jika database menolak penghapusan.
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Kategori tidak dapat dihapus karena masih digunakan "
+                    + "oleh transaksi atau anggaran."
             );
         }
 

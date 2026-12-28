@@ -16,9 +16,9 @@ public class BudgetForm {
             message = "Anggaran harus lebih dari 0."
     )
     @Digits(
-            integer = 15,
+            integer = 13,
             fraction = 2,
-            message = "Anggaran maksimal 15 digit dan 2 angka desimal."
+            message = "Anggaran maksimal 13 digit dan 2 angka desimal."
     )
     private BigDecimal amountLimit;
 

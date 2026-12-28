@@ -14,23 +14,32 @@ import jakarta.validation.constraints.Size;
 
 public class TransactionForm {
 
-    @NotNull(message = "Jenis transaksi wajib dipilih")
+    @NotNull(message = "Jenis transaksi wajib dipilih.")
     private TransactionType type;
 
-    @NotNull(message = "Jumlah transaksi wajib diisi")
-    @DecimalMin(value = "0.01", message = "Jumlah harus lebih dari 0")
-    @Digits(integer = 15, fraction = 2,
-            message = "Jumlah maksimal 15 digit dan 2 angka desimal")
+    @NotNull(message = "Jumlah transaksi wajib diisi.")
+    @DecimalMin(
+            value = "0.01",
+            message = "Jumlah harus lebih dari 0."
+    )
+    @Digits(
+            integer = 13,
+            fraction = 2,
+            message = "Jumlah maksimal 13 digit dan 2 angka desimal."
+    )
     private BigDecimal amount;
 
-    @Size(max = 255, message = "Deskripsi maksimal 255 karakter")
+    @Size(
+            max = 255,
+            message = "Deskripsi maksimal 255 karakter."
+    )
     private String description;
 
-    @NotNull(message = "Tanggal transaksi wajib diisi")
+    @NotNull(message = "Tanggal transaksi wajib diisi.")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate transactionDate;
 
-    @NotNull(message = "Kategori wajib dipilih")
+    @NotNull(message = "Kategori wajib dipilih.")
     private Long categoryId;
 
     public TransactionType getType() {
